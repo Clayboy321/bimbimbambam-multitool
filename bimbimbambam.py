@@ -16,11 +16,11 @@ CHIP_NAMES = {
     "ESP32-C3": "esp32c3",
     "ESP32-S3": "esp32s3",
 }
-BACKGROUND = "#000000"
-PANEL = "#ffffff"
-INK = "#173333"
-TEAL = "#176b68"
-CORAL = "#e76f51"
+BACKGROUND = "#101820"
+PANEL = "#1b2833"
+INK = "#e5f0ec"
+TEAL = "#55c7b5"
+CORAL = "#ef795f"
 
 
 @dataclass
@@ -63,9 +63,9 @@ def run_flash_worker(arguments):
 class FlashApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("BimBimBamBam ESP Buddy")
-        self.root.geometry("780x720")
-        self.root.minsize(700, 650)
+        self.root.title("BimBimBamBam Multitool")
+        self.root.geometry("820x760")
+        self.root.minsize(720, 680)
         self.root.configure(bg=BACKGROUND)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -76,6 +76,9 @@ class FlashApp:
         self.chip_value = tk.StringVar(value="ESP32")
         self.port_value = tk.StringVar()
         self.baud_value = tk.StringVar(value="460800")
+        self.command_name = tk.StringVar()
+        self.command_setting = tk.StringVar(value="Run now")
+        self.repeat_value = tk.StringVar(value="3")
 
         self._make_styles()
         self._make_layout()
@@ -92,6 +95,24 @@ class FlashApp:
             foreground=INK,
             padding=6,
         )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", PANEL)],
+            foreground=[("readonly", INK)],
+        )
+        style.configure("TNotebook", background=BACKGROUND, borderwidth=0)
+        style.configure(
+            "TNotebook.Tab",
+            background="#263541",
+            foreground=INK,
+            padding=(16, 9),
+            font=("Segoe UI", 10, "bold"),
+        )
+        style.map(
+            "TNotebook.Tab",
+            background=[("selected", PANEL)],
+            foreground=[("selected", TEAL)],
+        )
         style.configure(
             "Treeview",
             background=PANEL,
@@ -102,29 +123,39 @@ class FlashApp:
         )
         style.configure(
             "Treeview.Heading",
-            background="#d4eee7",
+            background="#293d49",
             foreground=INK,
             font=("Segoe UI", 10, "bold"),
             padding=7,
         )
-        style.map("Treeview", background=[("selected", "#b5e3d6")])
+        style.map("Treeview", background=[("selected", "#35564f")])
 
     def _make_layout(self):
-        page = tk.Frame(self.root, bg=BACKGROUND, padx=22, pady=18)
+        self.tabs = ttk.Notebook(self.root)
+        self.tabs.pack(fill="both", expand=True, padx=12, pady=12)
+
+        self.tools_page = tk.Frame(self.tabs, bg=BACKGROUND)
+        self.flasher_page = tk.Frame(self.tabs, bg=BACKGROUND)
+        self.tabs.add(self.tools_page, text="Multi-tool")
+        self.tabs.add(self.flasher_page, text="ESP Flasher")
+        self._make_toolbox(self.tools_page)
+
+        page = tk.Frame(self.flasher_page, bg=BACKGROUND, padx=22, pady=18)
+        page.pack(fill="both", expand=True)
         page.pack(fill="both", expand=True)
 
         header = tk.Frame(page, bg=BACKGROUND)
         header.pack(fill="x", pady=(0, 15))
         tk.Label(
             header,
-            text="ESP BUDDY!",
+            text="ESP FLASHER",
             bg=BACKGROUND,
             fg=TEAL,
-            font=("Segoe UI", 23, "bold"),
+            font=("Segoe UI", 21, "bold"),
         ).pack(anchor="w")
         tk.Label(
             header,
-            text="A little flasher for ESP32, C3 and S3 boards.",
+            text="For ESP32, C3 and S3 boards.",
             bg=BACKGROUND,
             fg=INK,
             font=("Segoe UI", 11),
@@ -239,6 +270,188 @@ class FlashApp:
         )
         self.output.pack(fill="both", expand=True, padx=14, pady=(0, 13))
         self._write_log("Plug in your board, pick the right port, then add the firmware files.")
+
+    def _make_toolbox(self, page):
+        content = tk.Frame(page, bg=BACKGROUND, padx=24, pady=22)
+        content.pack(fill="both", expand=True)
+
+        tk.Label(
+            content,
+            text="BimBimBamBam Multitool",
+            bg=BACKGROUND,
+            fg=TEAL,
+            font=("Segoe UI", 22, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            content,
+            text="The original tools, plus the ESP flasher on the next tab.",
+            bg=BACKGROUND,
+            fg=INK,
+            font=("Segoe UI", 10),
+        ).pack(anchor="w", pady=(3, 18))
+
+        quick_panel = self._panel(content, "Quick action")
+        quick_row = tk.Frame(quick_panel, bg=PANEL)
+        quick_row.pack(fill="x", padx=14, pady=(0, 13))
+        tk.Label(
+            quick_row,
+            text="Run the OpSec question by itself.",
+            bg=PANEL,
+            fg=INK,
+            font=("Segoe UI", 10),
+        ).pack(side="left", expand=True, anchor="w")
+        self._button(quick_row, "Run OpSec", self.run_opsec, color=TEAL).pack(side="right")
+
+        command_panel = self._panel(content, "Create a command")
+        command_grid = tk.Frame(command_panel, bg=PANEL)
+        command_grid.pack(fill="x", padx=14, pady=(0, 14))
+        command_grid.columnconfigure(1, weight=1)
+
+        self._label(command_grid, "Command name").grid(row=0, column=0, sticky="w", pady=6)
+        tk.Entry(
+            command_grid,
+            textvariable=self.command_name,
+            bg="#263541",
+            fg=INK,
+            insertbackground=INK,
+            relief="flat",
+            font=("Segoe UI", 10),
+        ).grid(row=0, column=1, columnspan=2, sticky="ew", padx=(14, 0), pady=6, ipady=6)
+
+        self._label(command_grid, "Action").grid(row=1, column=0, sticky="w", pady=6)
+        tk.Label(
+            command_grid,
+            text="Run the OpSec check",
+            bg=PANEL,
+            fg=INK,
+            font=("Segoe UI", 10),
+        ).grid(row=1, column=1, sticky="w", padx=(14, 0), pady=6)
+
+        self._label(command_grid, "When").grid(row=2, column=0, sticky="w", pady=6)
+        setting_box = ttk.Combobox(
+            command_grid,
+            textvariable=self.command_setting,
+            values=("Run now", "Wait 5 seconds first", "Run, then wait 5 seconds", "Repeat"),
+            state="readonly",
+        )
+        setting_box.grid(row=2, column=1, sticky="ew", padx=(14, 10), pady=6)
+        setting_box.bind("<<ComboboxSelected>>", self._update_repeat_state)
+
+        self._label(command_grid, "Times").grid(row=2, column=2, sticky="w", padx=(8, 0), pady=6)
+        self.repeat_box = tk.Spinbox(
+            command_grid,
+            from_=1,
+            to=50,
+            width=5,
+            textvariable=self.repeat_value,
+            bg="#263541",
+            fg=INK,
+            buttonbackground="#354853",
+            insertbackground=INK,
+            relief="flat",
+            font=("Segoe UI", 10),
+        )
+        self.repeat_box.grid(row=2, column=3, sticky="w", padx=(8, 0), pady=6)
+        self._button(command_grid, "Run command", self.run_command, color=CORAL).grid(
+            row=3, column=1, sticky="w", padx=(14, 0), pady=(12, 0)
+        )
+        self._update_repeat_state()
+
+        activity_panel = self._panel(content, "Activity")
+        self.tool_output = tk.Text(
+            activity_panel,
+            height=9,
+            wrap="word",
+            state="disabled",
+            bg="#111a21",
+            fg="#dcebe6",
+            insertbackground="#dcebe6",
+            relief="flat",
+            padx=10,
+            pady=8,
+            font=("Consolas", 9),
+        )
+        self.tool_output.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        self._write_tool_log("Ready. Pick a tool above or switch to ESP Flasher.")
+
+    def _update_repeat_state(self, _event=None):
+        if _event is not None:
+            self.command_setting.set(_event.widget.get())
+        state = "normal" if self.command_setting.get() == "Repeat" else "disabled"
+        self.repeat_box.configure(state=state)
+
+    def _write_tool_log(self, text):
+        self.tool_output.configure(state="normal")
+        self.tool_output.insert("end", text + "\n")
+        self.tool_output.see("end")
+        self.tool_output.configure(state="disabled")
+
+    def run_opsec(self):
+        answer = messagebox.askyesno(
+            "OpSec check", "Are you Elliot Alderson?", parent=self.root
+        )
+        result = "You have opsec." if answer else "You do not have opsec."
+        self._write_tool_log(result)
+
+    def run_command(self):
+        name = self.command_name.get().strip()
+        if not name:
+            messagebox.showerror(
+                "Missing command name",
+                "Give your command a name first.",
+                parent=self.root,
+            )
+            return
+
+        setting = self.command_setting.get()
+        repeat_count = 1
+        if setting == "Repeat":
+            try:
+                repeat_count = int(self.repeat_value.get())
+            except ValueError:
+                messagebox.showerror(
+                    "Invalid number", "Times must be a whole number from 1 to 50."
+                )
+                return
+            if not 1 <= repeat_count <= 50:
+                messagebox.showerror(
+                    "Invalid number", "Times must be a whole number from 1 to 50."
+                )
+                return
+
+        description = f"Run '{name}' ({setting.lower()})"
+        if setting == "Repeat":
+            description += f" {repeat_count} times"
+        if not messagebox.askyesno("Run command?", description + "?", parent=self.root):
+            self._write_tool_log(f"{name}: cancelled.")
+            return
+
+        self._write_tool_log(f"Starting {name}.")
+        if setting == "Wait 5 seconds first":
+            self._write_tool_log("Waiting 5 seconds...")
+            self.root.after(5000, lambda: self._run_named_opsec(name))
+        elif setting == "Run, then wait 5 seconds":
+            self._run_named_opsec(name)
+            self._write_tool_log("Waiting 5 seconds...")
+            self.root.after(5000, lambda: self._write_tool_log(f"{name}: finished."))
+        elif setting == "Repeat":
+            self._run_repeated_opsec(name, repeat_count, 0)
+        else:
+            self._run_named_opsec(name)
+
+    def _run_named_opsec(self, name):
+        answer = messagebox.askyesno(
+            "OpSec check", f"{name}\n\nAre you Elliot Alderson?", parent=self.root
+        )
+        result = "You have opsec." if answer else "You do not have opsec."
+        self._write_tool_log(f"{name}: {result}")
+
+    def _run_repeated_opsec(self, name, total, completed):
+        if completed >= total:
+            self._write_tool_log(f"{name}: finished {total} time(s).")
+            return
+        self._run_named_opsec(f"{name} ({completed + 1}/{total})")
+        self.root.after(150, lambda: self._run_repeated_opsec(name, total, completed + 1))
 
     def _panel(self, parent, title):
         panel = tk.Frame(parent, bg=PANEL, highlightbackground="#c9e5dc", highlightthickness=1)

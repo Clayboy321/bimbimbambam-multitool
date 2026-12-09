@@ -1,6 +1,6 @@
-# BimBimBamBam ESP Buddy
+# BimBimBamBam Multitool
 
-A small Windows desktop flasher for ESP32, ESP32-C3, and ESP32-S3 boards.
+A small Windows desktop multitool with the OpSec question, timed and repeating commands, and an ESP32, ESP32-C3, and ESP32-S3 firmware flasher.
 
 ## Run from Python
 
@@ -21,7 +21,7 @@ Keep the board connected while flashing. The log in the app shows esptool's outp
 
 ```powershell
 python -m pip install pyinstaller
-python -m PyInstaller --onefile --windowed --name BimBimBamBam-ESP bimbimbambam.py
+python -m PyInstaller --onefile --windowed --name BimBimBamBam-Multitool bimbimbambam.py
 ```
 
 The executable is created in `dist`.
